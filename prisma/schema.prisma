@@ -23,3 +23,86 @@ model Todo {
 
   @@map("todos")
 }
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Chat relationships
+  chatParticipants ChatParticipant[]
+  messages         Message[]
+  messageReads     MessageRead[]
+
+  @@map("users")
+}
+
+model Chat {
+  id          Int      @id @default(autoincrement())
+  name        String?
+  type        ChatType @default(PRIVATE)
+  lastMessage String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  participants ChatParticipant[]
+  messages     Message[]
+
+  @@map("chats")
+}
+
+model ChatParticipant {
+  id     Int      @id @default(autoincrement())
+  chatId Int
+  userId String
+  role   String   @default("member") // member, admin, owner
+  joinedAt DateTime @default(now())
+
+  // Relationships
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@map("chat_participants")
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+  type      String   @default("text") // text, image, file, video, audio
+  chatId    Int
+  userId    String
+  data      Json?    // Additional data for media messages
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  chat Chat         @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reads MessageRead[]
+
+  @@map("messages")
+}
+
+model MessageRead {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  userId    String
+  readAt    DateTime @default(now())
+
+  // Relationships
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@map("message_reads")
+}
+
+enum ChatType {
+  PRIVATE
+  GROUP
+}
